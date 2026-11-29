@@ -21,7 +21,7 @@ class SoftmaxWithLoss:
     backward는 인자를 받지 않습니다. forward에서 저장해 둔 확률과 정답만으로 gradient를
     만들 수 있기 때문입니다.
     """
-
+ 
     def __init__(self):
         self.y_prob = None
         self.y_true = None
@@ -50,7 +50,25 @@ class SoftmaxWithLoss:
         검증: 모든 logits가 0이면 확률이 모두 1/10이므로 손실은 ln(10) = 2.3026 이 됩니다.
         """
         # TODO: 위 1~4 순서대로 구현하세요.
-        raise NotImplementedError("SoftmaxWithLoss.forward를 구현하세요.")
+        # 1. 수치 안정성 확보
+        max_logits = np.max(logits, axis=1, keepdims=True)
+        logits_shifted = logits - max_logits
+
+        # 2. Softmax 확률 계산_안정적 소프트맥스
+        exp_logits = np.exp(logits_shifted)
+        sum_exp = np.sum(exp_logits, axis=1, keepdims=True)
+        probs = exp_logits / sum_exp
+
+        # 3. Backward에 필요한 값 저장
+        self.y_prob = probs
+        self.y_true = y_true
+
+
+        # 4. Cross Entropy Loss 계산
+        correct_probs = self.y_prob[np.arange(logits.shape[0]), self.y_true]
+        clipped_probs = np.clip(correct_probs, 1e-7, 1.0)
+        loss = np.mean(-np.log(clipped_probs))
+        return loss
 
     def backward(self):
         """
