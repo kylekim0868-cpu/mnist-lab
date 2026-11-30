@@ -5,6 +5,7 @@
 - 팀: (팀명) · 김영민, 백찬, 김민희
 - 결과: MNIST test 정확도 9.87% → **97.05%** (10 epoch, 약 2초)
 - 추가 실험: 픽셀 순서를 섞어도 정확도가 그대로다 → MLP는 픽셀의 위치는 알지만 이웃 관계는 쓰지 않는다
+- 하이퍼파라미터 비교: epoch, lr, batch, hidden을 하나씩 바꿔 봤다. 60000장으로도 38 epoch부터 test loss가 오른다
 
 ## 1. 구조와 shape
 
@@ -75,7 +76,55 @@ hidden 128, SGD lr 0.1, batch 128, 10 epoch, seed 0
 - **positional embedding은 b에 흡수된다.** `(x + p) @ W1 + b = x @ W1 + (p @ W1 + b)`이고, `p @ W1`은 모든 샘플에 똑같은 상수다.
 - **MLP가 안 쓰는 건 이웃 관계다.** 사람 눈에는 노이즈로 보이는 이미지로도 똑같이 배운다. "옆 픽셀끼리 붙어 있다"는 정보를 원래부터 쓰지 않았다는 뜻이다. 이웃을 보는 구조는 CNN이다. positional embedding은 Transformer나 ViT처럼 모든 위치에 같은 가중치를 쓰는 구조에서 필요하다.
 
-## 6. 막혔던 것
+## 6. 추가 실험: 하이퍼파라미터 비교
+
+baseline(hidden 128, SGD lr 0.1, batch 128)에서 하나만 바꾸고, epoch마다 train과 test의 loss와 정확도를 쟀다.
+
+### epoch을 많이 돌리면: 과적합
+
+![60000장으로 200 epoch](docs/hparam_epochs.png)
+
+![1000장으로 500 epoch](docs/hparam_small.png)
+
+| train 데이터 | test loss 최저 | train 정확도 100% | 마지막 epoch |
+| --- | --- | --- | --- |
+| 60000장, 200 epoch | epoch 38 (0.0661) | epoch 110 | test loss 0.0847, test 정확도 97.97% |
+| 1000장, 500 epoch | epoch 45 (0.4047) | epoch 82 | test loss 0.5055, test 정확도 87.77% |
+
+- 60000장으로도 epoch 38부터 test loss가 오른다. 그런데 test 정확도는 그 뒤로도 98% 근처에서 거의 그대로다.
+- train을 1000장으로 줄이면 train과 test 정확도 차이가 2%p에서 12%p로 벌어진다.
+
+### learning rate, batch size, hidden size
+
+모두 20 epoch이라 4번의 baseline(10 epoch, 97.05%)과는 값이 다르다.
+
+| lr | 0.001 | 0.01 | 0.1 | 0.5 | 1.0 | 2.0 | 5.0 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| test 정확도 | 88.72% | 94.02% | 97.65% | **98.11%** | 97.71% | 21.92% | 9.82% |
+
+![learning rate 비교](docs/hparam_lr.png)
+
+- 0.5까지는 클수록 빨리 배웠다. 2.0부터는 학습이 안 되고, 5.0은 loss가 2.31에서 움직이지 않는다.
+
+| batch | 8 | 32 | 128 | 512 | 2048 | 60000 |
+| --- | --- | --- | --- | --- | --- | --- |
+| test 정확도 | **98.21%** | 97.98% | 97.65% | 95.76% | 93.07% | 76.81% |
+
+![batch size 비교](docs/hparam_batch.png)
+
+- 같은 epoch이면 batch가 작을수록 좋았다. 오른쪽 그림처럼 x축을 업데이트 횟수로 바꾸면 순서가 뒤집힌다.
+- batch 8은 batch 128보다 약 5배 느렸다(29.7초 vs 6.3초).
+
+| hidden | 2 | 8 | 32 | 128 | 512 | 2048 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 파라미터 | 1,600 | 6,370 | 25,450 | 101,770 | 407,050 | 1,628,170 |
+| test 정확도 | 68.73% | 91.02% | 96.63% | 97.65% | 97.89% | 97.89% |
+
+![hidden size 비교](docs/hparam_hidden.png)
+
+- 128에서 2048로 가면 파라미터는 16배인데 test 정확도는 0.24%p 올랐다.
+
+## 7. 막혔던 것
 
 | 증상 | 원인과 해결 |
 | --- | --- |
@@ -89,6 +138,7 @@ hidden 128, SGD lr 0.1, batch 128, 10 epoch, seed 0
 conda activate mnist-nn
 python tools/selfcheck.py --all     # 전체 테스트와 shape trace
 python tools/permuted_mnist.py      # 5번 실험 표와 docs/ 그림 다시 만들기
+python tools/hparam_sweep.py        # 6번 실험 전부 (몇 분 걸림). lr, batch처럼 이름을 주면 그것만
 ```
 
 - 환경 설치, Day별 구현 범위, 완료 기준 같은 과제 원래 안내는 [docs/ASSIGNMENT.md](docs/ASSIGNMENT.md)에 있다.
