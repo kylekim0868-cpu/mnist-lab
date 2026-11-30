@@ -60,6 +60,12 @@ class ReLU:
             ReLU 입력에 대한 gradient. forward 때 x <= 0이었던 위치는 0입니다.
 
         생각해 볼 점: 왜 forward의 mask를 그대로 재사용할 수 있을까요?
+            ㄴ mask에는 이미 ReLU의 미분값이 0이 되어야 하는 위치가 기록되어 있기 때문에
+            역전파에서 입력값을 다시 검사하거나 미분값을 별도의 배열로 생성할 필요가 없음.
+            같은 mask를 이용해 전달받은 gradient를 0으로 만드는 것
         """
         # TODO: forward에서 저장한 self.mask를 이용해 gradient가 흐를 위치만 남기세요.
-        raise NotImplementedError("ReLU.backward를 구현하세요.")
+        out = dout.copy()
+        out[self.mask] = 0
+        return out
+

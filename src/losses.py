@@ -86,5 +86,22 @@ class SoftmaxWithLoss:
 
         검증: dx의 전체 합은 0에 가까워야 합니다. 왜 그런지 설명할 수 있어야 합니다.
         """
+        """
+        copy_y = np.array([
+            [0.1, 0.0, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], # 10개
+            [0.0, 0.8, 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 0.0, 0.0],
+            [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] 
+        ])
+
+        copy_y.shape     # (3, 10)
+        copy_y.shape[0]  # 3 → 전체 이미지 개수
+        copy_y.shape[1]  # 10 → 전체 클래스 개수
+
+        copy_y[0]        # [0.1, 0.0, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] → 첫 번째 이미지
+        """
         # TODO: 위 1~3 순서대로 구현하세요.
-        raise NotImplementedError("SoftmaxWithLoss.backward를 구현하세요.")
+        batch_size = self.y_prob.shape[0]
+
+        copy_y = self.y_prob.copy()
+        copy_y[np.arange(batch_size), self.y_true] -= 1
+        return copy_y / batch_size
